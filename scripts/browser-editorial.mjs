@@ -8,14 +8,14 @@ const root=resolve('.'),out=process.env.PORTFOLIO_EDITORIAL_OUTPUT||'screenshots
 const server=http.createServer(async(req,res)=>{const file=resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!file.startsWith(root+'/'))return res.writeHead(403).end();try{const content=await readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.woff':'font/woff','.mp4':'video/mp4','.webp':'image/webp','.svg':'image/svg+xml'})[extname(file)]||'application/octet-stream'}).end(content)}catch{res.writeHead(404).end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch(process.env.PORTFOLIO_CHROMIUM_PATH?{executablePath:process.env.PORTFOLIO_CHROMIUM_PATH}:{});await mkdir(out,{recursive:true});
-async function settle(page){await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all(document.getAnimations().filter(a=>a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))})}
+async function settle(page){await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all(document.getAnimations().filter(a=>a.timeline===document.timeline&&a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))})}
 async function topOf(page,selector){await page.locator(selector).evaluate(el=>window.scrollTo({top:el.getBoundingClientRect().top+scrollY-document.querySelector('.site-header').getBoundingClientRect().height-25,behavior:'instant'}))}
 try{
  for(const width of [320,768,1440]){
   const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'no-preference',permissions:['clipboard-read','clipboard-write']});const page=await context.newPage(),errors=[],failed=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().startsWith(origin)&&r.status()>=400)failed.push(r.url())});
   await page.goto(origin,{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
-  assert.ok(await page.evaluate(()=>document.fonts.check('500 16px Manrope')&&document.fonts.check('italic 400 24px "Instrument Serif"')));
-  assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Manrope/);
+  assert.ok(await page.evaluate(()=>[...document.fonts].some(f=>f.family==='Archivo'&&f.status==='loaded')));
+  assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Archivo/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Fonts preserve responsive hero');
   await page.locator('.portrait-stage').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));await settle(page);await page.screenshot({path:out+'/hero-'+width+'.png'});
   await topOf(page,'#projets');await page.locator('#projet-1 img').evaluate(img=>img.decode());await settle(page);await page.screenshot({path:out+'/realisations-'+width+'.png'});
@@ -25,7 +25,7 @@ try{
   assert.ok(await page.locator('.shared-image-flight').count()>=1,'Shared image transition starts');await page.waitForFunction(()=>!document.querySelector('.shared-image-flight'));
   await settle(page);await page.screenshot({path:out+'/projet-'+width+'.png'});await page.keyboard.press('Escape');assert.ok(!(await page.locator('#project-dialog').isVisible()));await page.waitForFunction(()=>!document.querySelector('.shared-image-flight'));assert.ok(await source.locator('summary').evaluate(el=>el===document.activeElement));
   // Closing while an entrance is running must not leave fixed images or lock scrolling.
-  await source.locator('summary').click();await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('.shared-image-flight'));assert.ok(!(await page.locator('html').evaluate(el=>el.classList.contains('dialog-open'))));
+  await source.locator('summary').click();await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('.shared-image-flight'));await page.waitForFunction(()=>!document.documentElement.classList.contains('dialog-open'),null,{timeout:3000});
   await page.emulateMedia({reducedMotion:'reduce'});await source.locator('summary').click();assert.equal(await page.locator('.shared-image-flight').count(),0);await page.keyboard.press('Escape');
   await topOf(page,'#experience-inria');await page.waitForFunction(()=>document.querySelector('#experience-inria').classList.contains('is-current'));assert.equal(await page.locator('.experience-row.is-current').count(),1);await settle(page);await page.screenshot({path:out+'/parcours-'+width+'.png'});
   await topOf(page,'#contact');await page.locator('.copy-email').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'contact.pro.faresb@gmail.com');assert.match(await page.locator('.copy-feedback').innerText(),/copiée/);await settle(page);await page.screenshot({path:out+'/contact-'+width+'.png'});

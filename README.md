@@ -91,9 +91,11 @@ Deux séries supplémentaires créées le 14 octobre 2026 : « Péages : où va 
 
 ## Direction visuelle et animations
 
-L’ouverture met en scène le nom Farès Benamar, son métier et les domaines « Communication, création & projets. », en lien avec les expériences Inria et les projets média et digitaux. Le bleu, le papier clair et les accents vert profond structurent la visite : introduction, réalisations, parcours, compétences et contact. Les réalisations conservent leurs contenus, leurs attributions et leurs ressources.
+La page est composée comme une affiche : aplat cobalt, disque corail, portrait détouré et titres en Archivo (variable, hébergée localement). Cinq couleurs structurent le site : cobalt, encre, bleu ciel, corail et blanc. Les quatre réalisations majeures prennent la couleur de leur sujet. Toute la mise en forme se trouve dans `site.css` ; `typography.css` et `tools-paused.css` servent aux pages des outils en pause.
 
-Les animations utilisent principalement `transform` et `opacity` : entrée des éléments, apparitions au défilement via IntersectionObserver, léger déplacement du portrait sur ordinateur, survols des aperçus et ouverture des fenêtres de détail. Une barre indique la progression de lecture. Aucun défilement forcé ni bibliothèque d’animation externe n’est nécessaire.
+Le mur de couvertures présente les cinq carrousels de L’Enjeu. Le pointeur feuillette les slides, un clic ouvre le carrousel correspondant dans l’étude de cas ; sur téléphone, le mur défile horizontalement. Les miniatures (`assets/mur/`, 640 × 800) sont des réductions des slides existantes. `assets/portrait-detoure.webp` est le portrait original détouré, sans autre retouche. `assets/partage.jpg` est l’image de partage sur les réseaux sociaux.
+
+Les animations utilisent `transform` et `opacity` : entrée de l’affiche, apparitions au défilement, disque qui se lève derrière le contact. Aucun défilement forcé ni bibliothèque externe.
 
 Le réglage « Réduire les animations » en bas de page est conservé localement quand le stockage est disponible. La préférence système `prefers-reduced-motion` reste prioritaire, y compris lorsqu’elle change pendant la visite. Sans JavaScript, le contenu et les liens restent disponibles. L’impression conserve sa mise en page dédiée.
 
