@@ -30,6 +30,17 @@
       "file": "InstrumentSerif-OFL.txt",
       "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/instrumentserif/OFL.txt",
       "bytes": 4405
+    },
+    {
+      "file": "Archivo-Variable-latin.woff2",
+      "source": "npm @fontsource-variable/archivo 5.3.1, archivo-latin-standard-normal.woff2",
+      "bytes": 90104,
+      "conversion": "none; latin subset as distributed"
+    },
+    {
+      "file": "Archivo-OFL.txt",
+      "source": "npm @fontsource-variable/archivo 5.3.1, LICENSE",
+      "bytes": 4503
     }
   ]
 }

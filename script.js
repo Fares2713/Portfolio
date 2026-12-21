@@ -34,6 +34,8 @@ function applyFilter(filter) {
   filters.querySelectorAll('button').forEach(item => {
     item.setAttribute('aria-pressed', String(item.dataset.filter === filter));
   });
+  const grid = document.querySelector('.project-grid');
+  if (grid) grid.classList.toggle('is-filtered', filter !== 'all');
   let count = 0;
   cards.forEach(card => {
     const visible = filter === 'all' || card.dataset.category.split(' ').includes(filter);
@@ -44,11 +46,6 @@ function applyFilter(filter) {
   const secondaryHeading = document.querySelector('[data-secondary-heading]');
   if (secondaryHeading) secondaryHeading.hidden = !cards.some(card => !card.hidden && card.dataset.priority === 'secondary');
 }
-// Hero category links share the project filters; counts follow the actual portfolio.
-document.querySelectorAll('[data-project-filter]').forEach(link => {
-  const count = link.querySelector('[data-project-count]');
-  if (count) count.textContent = cards.filter(card => card.dataset.category.split(' ').includes(link.dataset.projectFilter)).length;
-});
 filters.addEventListener('click', event => {
   const button = event.target.closest('button[data-filter]');
   if (button) applyFilter(button.dataset.filter);
@@ -61,7 +58,6 @@ function revealAnchor(hash) {
   if (!target) return;
   const project = target.closest('.project');
   if (project && project.hidden) applyFilter('all');
-  if (project) document.dispatchEvent(new CustomEvent('portfolio:projectselect', {detail:{card:project}}));
   // Reveal any case hidden by the active skill filter.
   for (let parent = target.parentElement; parent; parent = parent.parentElement) {
     if (parent.tagName === 'DETAILS') parent.open = true;
@@ -96,7 +92,6 @@ document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
   if (link && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
     const hash = link.getAttribute('href');
-    if (link.dataset.projectFilter) applyFilter(link.dataset.projectFilter);
     revealAnchor(hash);
     const target = focusHashTarget(hash);
     if (target) {
@@ -210,9 +205,10 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
   function openProjectDialog(card, trigger, media) {
     dialogTrigger = trigger;
     currentCard = card;
-    const carousel = trigger.hasAttribute('data-case');
-    dialogTitle.textContent = carousel ? (trigger.dataset.caseTitle || 'L’Enjeu · Carrousels éditoriaux') : card.querySelector('h3').textContent;
-    dialogKind.textContent = carousel ? (trigger.dataset.caseKind || 'Carrousel éditorial') : media ? 'Aperçu visuel' : 'Étude de cas';
+    const carousel = trigger.matches('[data-case],[data-open-case]');
+    const requested = carousel ? [...card.querySelectorAll('.editorial-carousel')].findIndex(item => '#' + item.id === trigger.getAttribute('href')) : -1;
+    dialogTitle.textContent = carousel ? 'L’Enjeu : carrousels éditoriaux' : card.querySelector('h3').textContent;
+    dialogKind.textContent = carousel ? 'Carrousels' : media ? 'Aperçu visuel' : 'Étude de cas';
     dialogContent.replaceChildren();
     if (media) {
       const figure = document.createElement('figure');
@@ -255,7 +251,7 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
     projectDialog.scrollTop = 0;
     dialogClose.focus();
     if (carousel) {
-      const gallery = dialogContent.querySelector('.editorial-carousel');
+      const gallery = dialogContent.querySelectorAll('.editorial-carousel')[Math.max(0, requested)];
       if (gallery) {
         const bar = projectDialog.querySelector('.dialog-bar');
         const railOffset = getComputedStyle(caseRail).position === 'sticky' ? caseRail.offsetHeight : 0;
@@ -295,6 +291,17 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
       });
     });
   });
+  // Covers outside the cards open the same case, at the matching carousel.
+  document.querySelectorAll('[data-open-case]').forEach(link => {
+    const card = cards.find(item => item.id === link.dataset.openCase);
+    if (!card) return;
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openProjectDialog(card, link, false);
+    });
+  });
   dialogClose.addEventListener('click', closeProjectDialog);
   projectDialog.addEventListener('keydown', event => {
     if (event.key !== 'Tab') return;
@@ -331,8 +338,7 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
   const systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const pointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const motionButton = document.querySelector('.motion-toggle');
-  const header = document.querySelector('.site-header');
-  const portrait = document.querySelector('.hero-portrait');
+  const stage = document.querySelector('.portrait-stage');
   const hero = document.querySelector('.hero');
   let savedReduction = false;
   try { savedReduction = localStorage.getItem('portfolio-reduce-motion') === 'true'; } catch {}
@@ -347,7 +353,7 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
     motionButton.disabled = systemMotion.matches;
     if (reduced) {
       document.querySelectorAll('.reveal-ready').forEach(item => item.classList.add('is-revealed'));
-      portrait.style.removeProperty('--portrait-shift');
+      stage.style.removeProperty('--sun-shift');
     }
     requestUpdate();
   }
@@ -356,9 +362,8 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
     const y = window.scrollY;
     const max = root.scrollHeight - window.innerHeight;
     root.style.setProperty('--read-progress', max > 0 ? Math.min(1, y / max) : 0);
-    header.classList.toggle('is-scrolled', y > 24);
     if (!reduced && pointer.matches && hero.getBoundingClientRect().bottom > 0) {
-      portrait.style.setProperty('--portrait-shift', Math.min(y * .065, 26) + 'px');
+      stage.style.setProperty('--sun-shift', Math.min(y * .3, 260) + 'px');
     }
   }
   function requestUpdate() {
@@ -383,7 +388,7 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
         }
       });
     }, {threshold: .06, rootMargin: '0px 0px 36px 0px'});
-    document.querySelectorAll('.section-heading, .project, .experience-row, .expertise-grid article, .about-intro, .profile-panel, .contact-inner>div').forEach(item => {
+    document.querySelectorAll('.project, .experience-row, .expertise-grid article, .profile-panel').forEach(item => {
       item.classList.add('reveal-ready');
       revealObserver.observe(item);
       item.addEventListener('focusin', () => item.classList.add('is-revealed'));
@@ -402,3 +407,43 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
   });
   updateMotion();
 })();
+
+
+// Moving the pointer across a cover leafs through its carousel, like flicking pages.
+document.querySelectorAll('.cover').forEach(cover => {
+  const total = Number(cover.dataset.slides);
+  const first = cover.querySelector('img');
+  let slides = null;
+  let steps = null;
+  function prepare() {
+    if (slides) return;
+    slides = [first];
+    steps = document.createElement('span');
+    steps.className = 'cover-steps';
+    steps.setAttribute('aria-hidden', 'true');
+    for (let i = 1; i <= total; i++) {
+      if (i > 1) {
+        const image = document.createElement('img');
+        image.src = 'assets/mur/' + cover.dataset.cover + '-0' + i + '.webp';
+        image.alt = '';
+        image.dataset.slide = i;
+        cover.append(image);
+        slides.push(image);
+      }
+      steps.append(document.createElement('i'));
+    }
+    cover.append(steps);
+  }
+  function show(index) {
+    if (index && !slides[index].complete) return;
+    slides.forEach((image, i) => { if (i) image.classList.toggle('is-shown', i === index); });
+    [...steps.children].forEach((item, i) => item.classList.toggle('is-on', i <= index));
+  }
+  cover.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { prepare(); show(0); } });
+  cover.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || !slides) return;
+    const bounds = cover.getBoundingClientRect();
+    show(Math.max(0, Math.min(total - 1, Math.floor((event.clientX - bounds.left) / bounds.width * total))));
+  });
+  cover.addEventListener('pointerleave', () => { if (slides) show(0); });
+});

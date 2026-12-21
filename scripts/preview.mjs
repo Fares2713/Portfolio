@@ -5,11 +5,14 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const output=process.argv[2]?resolve(process.argv[2]):resolve(root,'..','portfolio-apercu.html');
 let html=await readFile(resolve(root,'index.html'),'utf8');
-const css=await readFile(resolve(root,'styles.css'),'utf8');
-const script=await readFile(resolve(root,'script.js'),'utf8');
-html=html.replace('<link rel="stylesheet" href="styles.css">','<style>'+css+'</style>');
-html=html.replace('<script src="script.js" defer></script>','');
-html=html.replace('</body>','<script>'+script.replaceAll('</script','<\\/script')+'</script></body>');
+const css=(await readFile(resolve(root,'site.css'),'utf8')).replace("url('assets/fonts/Archivo-Variable-latin.woff2')",'url(data:font/woff2;base64,'+(await readFile(resolve(root,'assets/fonts/Archivo-Variable-latin.woff2'))).toString('base64')+')');
+html=html.replace('<link rel="stylesheet" href="site.css">',()=>'<style>'+css+'</style>').replace(/<link rel="preload"[^>]*>\n/g,'');
+let scripts='';
+for(const name of ['script.js','editorial.js']){
+ html=html.replace('<script src="'+name+'" defer></script>','');
+ scripts+='<script>'+(await readFile(resolve(root,name),'utf8')).replaceAll('</script','<\\/script')+'</script>';
+}
+html=html.replace('</body>',()=>scripts+'</body>');
 const assets=[...new Set([...html.matchAll(/(?:src|href)="(assets\/[^"#]+)"/g)].map(match=>match[1]))];
 const types={'.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.pdf':'application/pdf','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.zip':'application/zip','.html':'text/html'};
 for(const asset of assets){
