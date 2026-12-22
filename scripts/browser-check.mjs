@@ -105,35 +105,9 @@ try{
   assert.ok(await page.locator('#projet-7').isVisible());
   await page.locator('#projet-lenjeu summary').click();
   assert.equal(await dialog.locator('.case-content > h4').first().innerText(),'Le besoin','Case starts with context');
-  assert.ok(await dialog.locator('.case-content').evaluate(el=>{
-    const result=[...el.querySelectorAll(':scope > h4')].find(h=>h.textContent==='Résultats & périmètre');
-    return Boolean(result.compareDocumentPosition(el.querySelector('.editorial-carousel'))&Node.DOCUMENT_POSITION_FOLLOWING);
-  }),'Carousels follow the results section');
+  assert.equal(await dialog.locator('.editorial-carousel').count(),0,'Carousels stay removed');
   assert.equal(await dialog.evaluate(el=>el.scrollTop),0,'Case opens at the top');
   await page.keyboard.press('Escape');
-  await page.locator('#projet-lenjeu [data-case]').click();
-  assert.ok(await dialog.evaluate(el=>el.scrollTop>0),'Carousel action opens directly at the gallery');
-  const carousel=dialog.locator('.editorial-carousel').first();
-  assert.equal(await carousel.locator('.carousel-track>li').count(),5,'Five economy slides');
-  assert.equal(await dialog.locator('.editorial-carousel').count(),5,'Five distinct editorial carousels');
-  for(const [index,count] of [[1,5],[2,5],[3,5],[4,6]]) {
-    assert.equal(await dialog.locator('.editorial-carousel').nth(index).locator('.carousel-track>li').count(),count,'Retained and new carousel slide count');
-  }
-  await carousel.locator('.carousel-track img').first().evaluate(img=>img.decode());
-  await carousel.locator('[data-carousel-step="1"]').click();
-  await page.waitForFunction(()=>document.querySelector('#project-dialog .carousel-track').scrollLeft>0);
-  assert.equal(await carousel.locator('.carousel-links a').count(),3);
-  const carouselAudit=await new AxeBuilder({page}).include('#project-dialog').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
-  assert.deepEqual(carouselAudit.violations.map(x=>x.id),[],'Accessible editorial carousel');
-  await page.screenshot({path:'screenshots/carousel-'+width+'.png'});
-  await page.keyboard.press('Escape');
-  assert.ok(await page.locator('#projet-lenjeu [data-case]').evaluate(el=>el===document.activeElement),'Carousel restores focus');
-  const carouselPdf=await context.request.get(origin+'/assets/lenjeu-autoroutes-carrousel/carrousel.pdf');
-  assert.ok(carouselPdf.ok());
-  assert.equal((await carouselPdf.body()).subarray(0,4).toString(),'%PDF');
-  const spacePdf=await context.request.get(origin+'/assets/lenjeu-iss-carrousel/carrousel.pdf');
-  assert.equal((await spacePdf.body()).subarray(0,4).toString(),'%PDF');
-
   await page.locator('#projet-rencontres-enjeu summary').click();
   assert.match(await dialog.innerText(),/avril 2027/);
   assert.match(await dialog.innerText(),/Objectifs de conception\s: 80 participants, enveloppe prévisionnelle/);

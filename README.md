@@ -59,7 +59,7 @@ Les captures de L’Enjeu et VigySafety proviennent de leurs sites publics, cons
 
 Cette révision doit être prévisualisée et présentée à Farès avant toute publication, conformément à sa demande du 12 octobre 2026.
 
-Les fiches « Conférences scientifiques Inria » et « Journée du siège Inria » détaillent deux volets de la mission événementielle existante. Elles ne constituent pas deux expériences supplémentaires et ne s’ajoutent pas au total des plus de 12 événements de l’alternance. Les photographies sont des vues de contexte, pas des photos prétendument prises lors de ces rendez-vous.
+Les fiches « Conférences scientifiques Inria » et « Journée du siège Inria » détaillent deux volets de la mission événementielle existante. Elles ne constituent pas deux expériences supplémentaires et ne s’ajoutent pas au total des plus de 20 événements de l’alternance. Les photographies sont des vues de contexte, pas des photos prétendument prises lors de ces rendez-vous.
 
 ## Les Rencontres de L’Enjeu
 
@@ -81,6 +81,8 @@ Vérification du classeur : `python3 scripts/check_rencontres_workbook.py` (Libr
 
 ## Carrousel éditorial L’Enjeu
 
+Les cinq carrousels décrits ci-dessous ont été retirés du site le 22 décembre 2026 à la demande de Farès, dans l’attente de nouvelles créations. Les fichiers sources restent dans `assets/lenjeu-*carrousel/` ; aucune page n’y renvoie.
+
 Six slides « L’IA a une adresse », créées le 14 octobre 2026 avec l’outil image, adaptées de https://lenjeumedia.fr/article/201-l-ia-a-une-adresse. Les chiffres mondiaux des centres de données (415 TWh estimés en 2024, 945 TWh projetés en 2030) ont été vérifiés auprès de l’AIE : https://www.iea.org/reports/energy-and-ai/executive-summary. L’adaptation ne revendique aucune diffusion ni résultat d’audience. Le portfolio propose une galerie avec défilement natif et boutons, transcription accessible, liens vers les images originales, PDF et ZIP. Les images sont des illustrations éditoriales générées, pas des photographies documentaires. `python3 scripts/build_lenjeu_carousel.py` régénère les WebP, le PDF de six pages et l’archive depuis les PNG originaux ; les sources sont dans `assets/lenjeu-carrousel/sources.json`.
 
 Le second carrousel « Musique & IA » comprend cinq slides au format portrait 4:5 : titres courts, typographie sans empattement, fonds alternés bleu électrique, blanc, graphite et citron vert, avec illustrations audio sculpturales. Il adapte l’article https://lenjeumedia.fr/article/463-musique-et-ia-reconnaitre-un-morceau-ne-dit-pas-ce-qu-on-veut-ecouter. Le chiffre de 97 % a été vérifié dans le communiqué Deezer / Ipsos Digital du 12 novembre 2025 ; le périmètre du test est précisé dans la slide et la transcription. Galerie, PDF et PNG originaux restent accessibles avec le premier carrousel. Génération des exports : `python3 scripts/build_lenjeu_carousel.py lenjeu-musique-carrousel`.
@@ -93,7 +95,7 @@ Deux séries supplémentaires créées le 14 octobre 2026 : « Péages : où va 
 
 La page est composée comme une affiche : aplat cobalt, disque corail, portrait détouré et titres en Archivo (variable, hébergée localement). Cinq couleurs structurent le site : cobalt, encre, bleu ciel, corail et blanc. Les quatre réalisations majeures prennent la couleur de leur sujet. Toute la mise en forme se trouve dans `site.css` ; `typography.css` et `tools-paused.css` servent aux pages des outils en pause.
 
-Le mur de couvertures présente les cinq carrousels de L’Enjeu. Le pointeur feuillette les slides, un clic ouvre le carrousel correspondant dans l’étude de cas ; sur téléphone, le mur défile horizontalement. Les miniatures (`assets/mur/`, 640 × 800) sont des réductions des slides existantes. `assets/portrait-detoure.webp` est le portrait original détouré, sans autre retouche. `assets/partage.jpg` est l’image de partage sur les réseaux sociaux.
+`assets/portrait-detoure.webp` est le portrait original détouré, sans autre retouche. `assets/partage.jpg` est l’image de partage sur les réseaux sociaux.
 
 Les animations utilisent `transform` et `opacity` : entrée de l’affiche, apparitions au défilement, disque qui se lève derrière le contact. Aucun défilement forcé ni bibliothèque externe.
 

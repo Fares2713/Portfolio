@@ -16,8 +16,8 @@
   const item={image:ghost,animation};flights.add(item);animation.finished.catch(()=>{}).finally(()=>{ghost.remove();flights.delete(item)});
  }
  document.addEventListener('portfolio:caseopen',event=>{
-  const {card,dialog,carousel}=event.detail;
-  if(carousel||reduced())return;
+  const {card,dialog}=event.detail;
+  if(reduced())return;
   const source=card.querySelector('.project-visual img');
   const target=dialog.querySelector('.case-cover img,.dialog-media img');
   if(source&&target)flight(source,source.getBoundingClientRect(),target.getBoundingClientRect(),dialog,430);
