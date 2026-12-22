@@ -82,12 +82,6 @@ function scrollHashTarget(target, instant = false) {
   window.scrollTo({top:Math.max(0,top),behavior:instant || reduced ? 'instant' : 'smooth'});
 }
 document.addEventListener('click', event => {
-  const step = event.target.closest('[data-carousel-step]');
-  if (step) {
-    const track = step.closest('.editorial-carousel').querySelector('.carousel-track');
-    const reduced = document.documentElement.classList.contains('motion-reduced') || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    track.scrollBy({left: Number(step.dataset.carouselStep) * track.clientWidth, behavior: reduced ? 'auto' : 'smooth'});
-  }
   if (!event.target.closest('.site-header')) closeMenu();
   const link = event.target.closest('a[href^="#"]');
   if (link && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -205,10 +199,8 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
   function openProjectDialog(card, trigger, media) {
     dialogTrigger = trigger;
     currentCard = card;
-    const carousel = trigger.matches('[data-case],[data-open-case]');
-    const requested = carousel ? [...card.querySelectorAll('.editorial-carousel')].findIndex(item => '#' + item.id === trigger.getAttribute('href')) : -1;
-    dialogTitle.textContent = carousel ? 'L’Enjeu : carrousels éditoriaux' : card.querySelector('h3').textContent;
-    dialogKind.textContent = carousel ? 'Carrousels' : media ? 'Aperçu visuel' : 'Étude de cas';
+    dialogTitle.textContent = card.querySelector('h3').textContent;
+    dialogKind.textContent = media ? 'Aperçu visuel' : 'Étude de cas';
     dialogContent.replaceChildren();
     if (media) {
       const figure = document.createElement('figure');
@@ -250,16 +242,7 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
     updateCaseNavigation(media);
     projectDialog.scrollTop = 0;
     dialogClose.focus();
-    if (carousel) {
-      const gallery = dialogContent.querySelectorAll('.editorial-carousel')[Math.max(0, requested)];
-      if (gallery) {
-        const bar = projectDialog.querySelector('.dialog-bar');
-        const railOffset = getComputedStyle(caseRail).position === 'sticky' ? caseRail.offsetHeight : 0;
-        projectDialog.scrollTop = gallery.getBoundingClientRect().top - projectDialog.getBoundingClientRect().top
-          + projectDialog.scrollTop - bar.offsetHeight - railOffset - 24;
-      }
-    }
-    document.dispatchEvent(new CustomEvent('portfolio:caseopen', {detail:{card, dialog:projectDialog, carousel}}));
+    document.dispatchEvent(new CustomEvent('portfolio:caseopen', {detail:{card, dialog:projectDialog}}));
   }
   function closeProjectDialog() {
     document.dispatchEvent(new CustomEvent('portfolio:caseclose', {detail:{card:currentCard, dialog:projectDialog}}));
@@ -273,14 +256,6 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
       event.preventDefault();
       openProjectDialog(card, summary, false);
     });
-    card.querySelectorAll('[data-case]').forEach(caseLink => {
-      caseLink.setAttribute('aria-haspopup', 'dialog');
-      caseLink.addEventListener('click', event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        openProjectDialog(card, caseLink, false);
-      });
-    });
     card.querySelectorAll('[data-media]').forEach(mediaLink => {
       mediaLink.setAttribute('aria-haspopup', 'dialog');
       mediaLink.addEventListener('click', event => {
@@ -289,17 +264,6 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
         event.preventDefault();
         openProjectDialog(card, mediaLink, true);
       });
-    });
-  });
-  // Covers outside the cards open the same case, at the matching carousel.
-  document.querySelectorAll('[data-open-case]').forEach(link => {
-    const card = cards.find(item => item.id === link.dataset.openCase);
-    if (!card) return;
-    link.setAttribute('aria-haspopup', 'dialog');
-    link.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      openProjectDialog(card, link, false);
     });
   });
   dialogClose.addEventListener('click', closeProjectDialog);
@@ -407,43 +371,3 @@ if (projectDialog && typeof projectDialog.showModal === 'function') {
   });
   updateMotion();
 })();
-
-
-// Moving the pointer across a cover leafs through its carousel, like flicking pages.
-document.querySelectorAll('.cover').forEach(cover => {
-  const total = Number(cover.dataset.slides);
-  const first = cover.querySelector('img');
-  let slides = null;
-  let steps = null;
-  function prepare() {
-    if (slides) return;
-    slides = [first];
-    steps = document.createElement('span');
-    steps.className = 'cover-steps';
-    steps.setAttribute('aria-hidden', 'true');
-    for (let i = 1; i <= total; i++) {
-      if (i > 1) {
-        const image = document.createElement('img');
-        image.src = 'assets/mur/' + cover.dataset.cover + '-0' + i + '.webp';
-        image.alt = '';
-        image.dataset.slide = i;
-        cover.append(image);
-        slides.push(image);
-      }
-      steps.append(document.createElement('i'));
-    }
-    cover.append(steps);
-  }
-  function show(index) {
-    if (index && !slides[index].complete) return;
-    slides.forEach((image, i) => { if (i) image.classList.toggle('is-shown', i === index); });
-    [...steps.children].forEach((item, i) => item.classList.toggle('is-on', i <= index));
-  }
-  cover.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { prepare(); show(0); } });
-  cover.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || !slides) return;
-    const bounds = cover.getBoundingClientRect();
-    show(Math.max(0, Math.min(total - 1, Math.floor((event.clientX - bounds.left) / bounds.width * total))));
-  });
-  cover.addEventListener('pointerleave', () => { if (slides) show(0); });
-});
